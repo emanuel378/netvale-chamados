@@ -8,16 +8,15 @@ interface ChamadoCardProps {
   onAvancar: (chamado: Chamado, proximoStatus: StatusChamado) => void;
 }
 
-function obterProximoStatus(status: StatusChamado): StatusChamado {
+function obterProximoStatus(status: StatusChamado): StatusChamado | null {
   if (status === 'aberto') return 'em_atendimento';
   if (status === 'em_atendimento') return 'resolvido';
-  return 'em_atendimento';
+  return null;
 }
 
 function obterTextoAcao(status: StatusChamado): string {
   if (status === 'aberto') return 'Iniciar atendimento';
-  if (status === 'em_atendimento') return 'Resolver chamado';
-  return 'Reabrir';
+  return 'Resolver chamado';
 }
 
 function IconeAcao({ status }: { status: StatusChamado }) {
@@ -29,18 +28,9 @@ function IconeAcao({ status }: { status: StatusChamado }) {
     );
   }
 
-  if (status === 'em_atendimento') {
-    return (
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-        <path d="m4 10.5 4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-
   return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M7 5 3.5 8.5 7 12" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M3.5 8.5H12a4.5 4.5 0 1 1 0 9H8" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+      <path d="m4 10.5 4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -100,25 +90,27 @@ export default function ChamadoCard({ chamado, carregandoAcao, onAvancar }: Cham
               ? 'Chamado concluído'
               : 'Dentro do prazo'}
         </span>
-        <button
-          type="button"
-          className={`btn-acao${chamado.status === 'resolvido' ? ' btn-acao--discreto' : ''}`}
-          onClick={() => onAvancar(chamado, proximoStatus)}
-          disabled={carregandoAcao}
-          aria-busy={carregandoAcao}
-        >
-          {carregandoAcao ? (
-            <>
-              <span className="spinner" aria-hidden="true" />
-              Atualizando...
-            </>
-          ) : (
-            <>
-              <IconeAcao status={chamado.status} />
-              {obterTextoAcao(chamado.status)}
-            </>
-          )}
-        </button>
+        {proximoStatus && (
+          <button
+            type="button"
+            className="btn-acao"
+            onClick={() => onAvancar(chamado, proximoStatus)}
+            disabled={carregandoAcao}
+            aria-busy={carregandoAcao}
+          >
+            {carregandoAcao ? (
+              <>
+                <span className="spinner" aria-hidden="true" />
+                Atualizando...
+              </>
+            ) : (
+              <>
+                <IconeAcao status={chamado.status} />
+                {obterTextoAcao(chamado.status)}
+              </>
+            )}
+          </button>
+        )}
       </div>
     </article>
   );

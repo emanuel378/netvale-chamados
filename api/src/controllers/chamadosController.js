@@ -135,9 +135,9 @@ async function criar(req, res) {
 }
 
 const TRANSICOES_PERMITIDAS = {
-  aberto: ['em_atendimento', 'resolvido'],
-  em_atendimento: ['aberto', 'resolvido'],
-  resolvido: ['em_atendimento'],
+  aberto: ['em_atendimento'],
+  em_atendimento: ['resolvido'],
+  resolvido: [],
 };
 
 // PATCH /chamados/:id/status
@@ -176,12 +176,10 @@ async function atualizarStatus(req, res) {
     });
   }
 
-  const resolvidoEmExpr = novoStatus === 'resolvido' ? 'now()' : 'NULL';
-
   await db.query(
     `UPDATE chamados
         SET status = $1,
-            resolvido_em = ${resolvidoEmExpr}
+            resolvido_em = CASE WHEN $1 = 'resolvido' THEN now() ELSE resolvido_em END
       WHERE id = $2`,
     [novoStatus, id]
   );
