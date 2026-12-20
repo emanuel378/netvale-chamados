@@ -134,4 +134,60 @@ async function criar(req, res) {
   res.status(201).json(rows[0]);
 }
 
-module.exports = { listar, buscarPorId, criar };
+const TRANSICOES_PERMITIDAS = {
+  aberto: ['em_atendimento', 'resolvido'],
+  em_atendimento: ['aberto', 'resolvido'],
+  resolvido: ['em_atendimento'],
+};
+
+// PATCH /chamados/:id/status
+async function atualizarStatus(req, res) {
+  const id = lerId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ erro: 'O id do chamado deve ser um número inteiro' });
+  }
+
+  const { status: novoStatus } = req.body || {};
+  if (!STATUS_CHAMADO.includes(novoStatus)) {
+    return res.status(400).json({
+      erro: `Status inválido. Use: ${STATUS_CHAMADO.join(', ')}`,
+    });
+  }
+
+  const { rows: atuais } = await db.query(
+    'SELECT id, status FROM chamados WHERE id = $1',
+    [id]
+  );
+  if (atuais.length === 0) {
+    return res.status(404).json({ erro: 'Chamado não encontrado' });
+  }
+
+  const statusAtual = atuais[0].status;
+  if (statusAtual === novoStatus) {
+    return res.status(422).json({
+      erro: `O chamado já está com status '${statusAtual}'`,
+    });
+  }
+
+  const permitidos = TRANSICOES_PERMITIDAS[statusAtual] || [];
+  if (!permitidos.includes(novoStatus)) {
+    return res.status(422).json({
+      erro: `Transição de '${statusAtual}' para '${novoStatus}' não é permitida`,
+    });
+  }
+
+  const resolvidoEmExpr = novoStatus === 'resolvido' ? 'now()' : 'NULL';
+
+  await db.query(
+    `UPDATE chamados
+        SET status = $1,
+            resolvido_em = ${resolvidoEmExpr}
+      WHERE id = $2`,
+    [novoStatus, id]
+  );
+
+  const { rows } = await db.query(`${SELECT_CHAMADO} WHERE ch.id = $1`, [id]);
+  res.json(rows[0]);
+}
+
+module.exports = { listar, buscarPorId, criar, atualizarStatus };
